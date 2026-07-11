@@ -104,9 +104,36 @@
   }
   @media (max-width: 680px) {
     body { align-items: flex-start; }
-    .app { flex-direction: column; align-items: center; padding: 12px; gap: 12px; }
-    .side { width: 100%; max-width: 320px; }
+    .app { flex-direction: column; align-items: center; padding: 8px; gap: 8px; }
+    .board-wrap { border-width: 4px; }
+    .touch-controls { padding: 8px; gap: 6px; }
+    .tc-btn { padding: 8px 0; font-size: 18px; }
+    #btnDrop { font-size: 13px; }
+    .side {
+      width: 100%;
+      max-width: 320px;
+      flex-direction: row;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .side .title { display: none; }
     .side .controls { display: none; }
+    .side .panel {
+      padding: 4px 8px;
+      border-width: 3px;
+      flex: 1 1 30%;
+    }
+    .side .panel h2 { font-size: 10px; margin: 0 0 2px; }
+    .side .panel .value { font-size: 16px; }
+    .side .panel:nth-of-type(5) {
+      flex: 1 1 60%;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .side .panel:nth-of-type(5) h2 { margin: 0; }
+    .side .panel:nth-of-type(5) #nextCanvas { width: 40px; height: 40px; }
+    .side button#pauseBtn { flex: 1 1 34%; padding: 8px; font-size: 13px; }
     #board { width: min(88vw, 320px); }
   }
   .panel {
@@ -280,6 +307,37 @@
   const btnRotate = document.getElementById('btnRotate');
   const btnDown = document.getElementById('btnDown');
   const btnDrop = document.getElementById('btnDrop');
+  const appEl = document.querySelector('.app');
+  const boardWrapEl = document.querySelector('.board-wrap');
+  const sideEl = document.querySelector('.side');
+  const touchControlsEl = document.querySelector('.touch-controls');
+
+  function fitBoardToScreen() {
+    const isMobile = window.matchMedia('(max-width: 680px)').matches;
+    if (!isMobile) {
+      canvas.style.removeProperty('width');
+      canvas.style.removeProperty('height');
+      return;
+    }
+    const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    const appStyle = getComputedStyle(appEl);
+    const appPaddingV = parseFloat(appStyle.paddingTop) + parseFloat(appStyle.paddingBottom);
+    const appGap = parseFloat(appStyle.rowGap || appStyle.gap) || 0;
+    const boardWrapStyle = getComputedStyle(boardWrapEl);
+    const boardWrapBorderV = parseFloat(boardWrapStyle.borderTopWidth) + parseFloat(boardWrapStyle.borderBottomWidth);
+    const touchH = touchControlsEl.offsetHeight;
+    const sideH = sideEl.offsetHeight;
+    const margin = 12;
+    const availableHeight = vh - appPaddingV - appGap - boardWrapBorderV - touchH - sideH - margin;
+
+    const maxWidthAllowed = window.innerWidth * 0.9;
+    const heightFromWidth = maxWidthAllowed * (ROWS / COLS);
+    const finalHeight = Math.max(140, Math.min(availableHeight, heightFromWidth, ROWS * CELL));
+    const finalWidth = finalHeight * (COLS / ROWS);
+
+    canvas.style.height = finalHeight + 'px';
+    canvas.style.width = finalWidth + 'px';
+  }
 
   let highScore = 0;
   try {
@@ -413,7 +471,7 @@
       score += points;
       lines += cleared;
       level = Math.floor(lines / 10) + 1;
-      dropInterval = Math.max(100, 1000 - (level - 1) * 80);
+      dropInterval = Math.max(100, Math.round(1000 * Math.pow(0.9, level - 1)));
       updatePanel();
     }
   }
@@ -646,6 +704,14 @@
   startBtn.addEventListener('click', startGame);
   restartBtn.addEventListener('click', startGame);
   pauseBtn.addEventListener('click', togglePause);
+
+  window.addEventListener('resize', fitBoardToScreen);
+  window.addEventListener('orientationchange', fitBoardToScreen);
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', fitBoardToScreen);
+  }
+  window.addEventListener('load', fitBoardToScreen);
+  fitBoardToScreen();
 })();
 </script>
 </body>
